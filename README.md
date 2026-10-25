@@ -37,8 +37,25 @@ Respuesta:
 }
 ```
 
-`rate` acepta `±NN%` (máx ±40%), `pitch` acepta `±NNNHz` (máx ±100Hz); valores
-fuera de rango caen al neutro.
+`rate` acepta `±NN%` (máx ±40%), `pitch` acepta `±NNNHz` (máx ±100Hz) y `volume`
+`±NN%` (máx ±50%); valores fuera de rango caen al neutro.
+
+### Varias frases en un pedido (`segments`)
+
+El editor "actúa" cada línea frase por frase, cada una con su prosodia. Para no
+gastar el límite por minuto, todas van en un solo pedido (máx. 8 frases; los 400
+caracteres y el filtro de contenido se aplican al total):
+
+```json
+{ "text": "Wait. No way!", "voice": "en-US-AvaMultilingualNeural",
+  "segments": [ { "text": "Wait." }, { "text": "No way!", "rate": "+10%", "pitch": "+15Hz", "volume": "+15%" } ] }
+```
+
+Respuesta: `{ "segments": [ { audioBase64, mime, words, durationMs }, … ] }`, un audio
+por frase. Un cliente viejo que no manda `segments` recibe la respuesta de siempre.
+
+Las voces **Multilingual** (Andrew, Brian, Ava, Emma, William) son las más naturales
+de Edge y las predeterminadas del editor; las clásicas siguen disponibles.
 
 ## Seguridad incluida
 

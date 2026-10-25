@@ -6,6 +6,13 @@ second, a couple of extras for meme range.
 """
 
 VOICES = [
+    # English — Multilingual: the most natural Edge voices (breathing, livelier intonation).
+    # They are the editor's defaults; the classic ones stay for variety.
+    {"id": "en-US-AndrewMultilingualNeural", "label": "Andrew (natural)", "lang": "en-US", "gender": "m"},
+    {"id": "en-US-BrianMultilingualNeural", "label": "Brian (natural)", "lang": "en-US", "gender": "m"},
+    {"id": "en-US-AvaMultilingualNeural", "label": "Ava (natural)", "lang": "en-US", "gender": "f"},
+    {"id": "en-US-EmmaMultilingualNeural", "label": "Emma (natural)", "lang": "en-US", "gender": "f"},
+    {"id": "en-AU-WilliamMultilingualNeural", "label": "William (natural, AU)", "lang": "en-AU", "gender": "m"},
     # English (US)
     {"id": "en-US-AndrewNeural", "label": "Andrew", "lang": "en-US", "gender": "m"},
     {"id": "en-US-BrianNeural", "label": "Brian", "lang": "en-US", "gender": "m"},
@@ -32,4 +39,4 @@ VOICES = [
 ]
 
 VOICE_IDS = {v["id"] for v in VOICES}
-DEFAULT_VOICE = "en-US-AndrewNeural"
+DEFAULT_VOICE = "en-US-AndrewMultilingualNeural"

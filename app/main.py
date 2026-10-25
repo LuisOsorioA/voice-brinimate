@@ -9,7 +9,9 @@ subtítulos.
 Endpoints:
     GET  /health   → estado
     GET  /voices   → whitelist curada de voces
-    POST /tts      → {text, voice, rate?, pitch?} → audio + words[]
+    POST /tts      → {text, voice, rate?, pitch?, volume?} → audio + words[]
+                     {text, voice, segments: [{text, rate?, pitch?, volume?}]} → {segments: [audio + words[]]}
+                     (the editor "acts" each sentence of a line with its own prosody: one request, one rate-limit hit)
 """
 from __future__ import annotations
 
@@ -39,11 +41,23 @@ app.add_middleware(
 _semaphore = asyncio.Semaphore(config.MAX_CONCURRENCY)
 
 
+MAX_SEGMENTS = 8
+
+
+class TtsSegment(BaseModel):
+    text: str
+    rate: str | None = None
+    pitch: str | None = None
+    volume: str | None = None
+
+
 class TtsRequest(BaseModel):
     text: str
     voice: str = DEFAULT_VOICE
     rate: str | None = None
     pitch: str | None = None
+    volume: str | None = None
+    segments: list[TtsSegment] | None = None
 
 
 def _error(status: int, message: str) -> JSONResponse:
@@ -68,22 +82,34 @@ async def synthesize(req: TtsRequest, request: Request):
     if rate_error:
         return _error(429, rate_error)
 
-    text_error = security.validate_text(req.text)
+    segments = [sg for sg in (req.segments or []) if sg.text.strip()]
+    if len(segments) > MAX_SEGMENTS:
+        return _error(400, f"Máximo {MAX_SEGMENTS} frases por petición.")
+    # Segments are checked as a whole: same character cap and content filter as a single text.
+    text_error = security.validate_text(" ".join(sg.text.strip() for sg in segments) if segments else req.text)
     if text_error:
         return _error(400, text_error)
 
     if req.voice not in VOICE_IDS:
         return _error(400, "Voz no disponible. Consulta GET /voices.")
 
-    rate = tts.sanitize_rate(req.rate)
-    pitch = tts.sanitize_pitch(req.pitch)
+    async def run():
+        if not segments:
+            return await tts.synthesize(
+                req.text.strip(), req.voice,
+                tts.sanitize_rate(req.rate), tts.sanitize_pitch(req.pitch), tts.sanitize_volume(req.volume),
+            )
+        parts = []
+        for sg in segments:
+            parts.append(await tts.synthesize(
+                sg.text.strip(), req.voice,
+                tts.sanitize_rate(sg.rate), tts.sanitize_pitch(sg.pitch), tts.sanitize_volume(sg.volume),
+            ))
+        return {"segments": parts}
 
     async with _semaphore:
         try:
-            result = await asyncio.wait_for(
-                tts.synthesize(req.text.strip(), req.voice, rate, pitch),
-                timeout=config.SYNTH_TIMEOUT_S,
-            )
+            result = await asyncio.wait_for(run(), timeout=config.SYNTH_TIMEOUT_S)
         except asyncio.TimeoutError:
             return _error(504, "La síntesis tardó demasiado. Intenta con un texto más corto.")
         except Exception:

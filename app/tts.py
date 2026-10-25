@@ -14,6 +14,7 @@ import edge_tts
 
 _RATE_RE = re.compile(r"^[+-]\d{1,2}%$")
 _PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
+_VOLUME_RE = re.compile(r"^[+-]\d{1,2}%$")
 
 # 100-nanosecond units (edge-tts offsets) → milliseconds
 _HNS_PER_MS = 10_000
@@ -33,13 +34,20 @@ def sanitize_pitch(pitch: str | None) -> str:
     return "+0Hz"
 
 
-async def synthesize(text: str, voice: str, rate: str, pitch: str) -> dict:
+def sanitize_volume(volume: str | None) -> str:
+    """Clamp volume to ±50%; anything else falls back to +0%."""
+    if volume and _VOLUME_RE.match(volume) and abs(int(volume[:-1])) <= 50:
+        return volume
+    return "+0%"
+
+
+async def synthesize(text: str, voice: str, rate: str, pitch: str, volume: str = "+0%") -> dict:
     """Synthesize `text` and return audio (base64 mp3) + word timings.
 
     Returns: {audioBase64, mime, words: [{text, startMs, durationMs}], durationMs}
     """
     # edge-tts >= 7 defaults to SentenceBoundary; we need per-word timestamps.
-    communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
+    communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, volume=volume, boundary="WordBoundary")
 
     audio = bytearray()
     words: list[dict] = []

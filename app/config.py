@@ -10,7 +10,7 @@ def _int(name: str, default: int) -> int:
 
 
 SERVICE_NAME = "BrinimateVoice"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 PORT = _int("PORT", 5510)
 
@@ -19,7 +19,7 @@ ALLOWED_ORIGINS = [
     o.strip()
     for o in os.environ.get(
         "ALLOWED_ORIGINS",
-        "http://localhost:5173,http://localhost:5199,http://localhost:4321,https://brinimate.com,https://www.brinimate.com",
+        "http://localhost:5173,http://localhost:5180,http://localhost:5199,http://localhost:4321,https://brinimate.com,https://www.brinimate.com",
     ).split(",")
     if o.strip()
 ]
